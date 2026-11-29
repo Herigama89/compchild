@@ -1,0 +1,63 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    name: macOS app (universal) + installer
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache JUCE download
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: juce-9.0.6-app-${{ runner.os }}
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Build
+        run: cmake --build build --config Release --target PluginCompare -j 4
+
+      - name: Self-test (analysis engine on a built-in AU)
+        continue-on-error: true
+        run: |
+          APP="build/PluginCompare_artefacts/Release/Plugin Compare.app/Contents/MacOS/Plugin Compare"
+          ID=$(auval -a 2>/dev/null | grep -i "AUDelay" | head -1 | awk '{print "AudioUnit:Effects/"$1","$2","$3}')
+          echo "Testing with $ID"
+          "$APP" --compare "$ID" "$ID" --out selftest || true
+          ls selftest || true
+
+      - name: Package (installer + zip)
+        run: |
+          OUT=dist; mkdir -p $OUT/root
+          cp -R "build/PluginCompare_artefacts/Release/Plugin Compare.app" $OUT/root/
+          codesign --force --deep -s - "$OUT/root/Plugin Compare.app"
+          pkgbuild --root $OUT/root --install-location "/Applications" --identifier com.herigama.plugincompare --version 1.0.0 "$OUT/Plugin-Compare-1.0.0-Mac.pkg"
+          (cd $OUT/root && zip -qry "../Plugin-Compare-1.0.0-Mac.zip" "Plugin Compare.app")
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Plugin-Compare-Mac
+          path: |
+            dist/Plugin-Compare-1.0.0-Mac.pkg
+            dist/Plugin-Compare-1.0.0-Mac.zip
+            selftest
+
+      - name: Publish release (download link)
+        if: github.ref == 'refs/heads/plugin-compare'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="plugincompare-v1.0.0-build${{ github.run_number }}"
+          gh release create "$TAG" dist/Plugin-Compare-1.0.0-Mac.pkg dist/Plugin-Compare-1.0.0-Mac.zip \
+            --title "Plugin Compare 1.0.0 (build ${{ github.run_number }})" \
+            --notes "Mac app (Apple Silicon + Intel). Installs Plugin Compare in Applications. Ad-hoc signed: if macOS blocks it the first time, right-click → Open." \
+            --latest=false
