@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   macos:
-    name: macOS (AU + VST3, universal) + installer
+    name: macOS (AU + VST3 + AAX, universal) + installer
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +24,7 @@ jobs:
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
 
       - name: Build
-        run: cmake --build build --config Release --target OPT2A_AU OPT2A_VST3 dsp_test -j 4
+        run: cmake --build build --config Release --target OPT2A_AU OPT2A_VST3 OPT2A_AAX dsp_test -j 4
 
       - name: DSP tests
         run: ./build/dsp_test
@@ -38,29 +38,32 @@ jobs:
 
       - name: Package (installer + zip)
         run: |
-          OUT=dist; mkdir -p $OUT/root/vst3 $OUT/root/au
+          OUT=dist; mkdir -p $OUT/root/vst3 $OUT/root/au $OUT/root/aax
+          cp -R "build/OPT2A_artefacts/Release/AAX/OPT-2A.aaxplugin" $OUT/root/aax/
+          codesign --force --deep -s - "$OUT/root/aax/OPT-2A.aaxplugin"
+          pkgbuild --root $OUT/root/aax --install-location "/Library/Application Support/Avid/Audio/Plug-Ins" --identifier com.herigama.opt2a.aax --version 1.1.0 $OUT/aax.pkg
           cp -R "build/OPT2A_artefacts/Release/VST3/OPT-2A.vst3" $OUT/root/vst3/
           cp -R "build/OPT2A_artefacts/Release/AU/OPT-2A.component" $OUT/root/au/
           codesign --force --deep -s - "$OUT/root/vst3/OPT-2A.vst3" "$OUT/root/au/OPT-2A.component"
-          pkgbuild --root $OUT/root/vst3 --install-location "/Library/Audio/Plug-Ins/VST3" --identifier com.herigama.opt2a.vst3 --version 1.0.0 $OUT/vst3.pkg
-          pkgbuild --root $OUT/root/au   --install-location "/Library/Audio/Plug-Ins/Components" --identifier com.herigama.opt2a.au --version 1.0.0 $OUT/au.pkg
-          productbuild --package $OUT/vst3.pkg --package $OUT/au.pkg "$OUT/OPT-2A-1.0.0-Mac.pkg"
-          (cd $OUT/root && zip -qry "../OPT-2A-1.0.0-Mac.zip" vst3 au)
+          pkgbuild --root $OUT/root/vst3 --install-location "/Library/Audio/Plug-Ins/VST3" --identifier com.herigama.opt2a.vst3 --version 1.1.0 $OUT/vst3.pkg
+          pkgbuild --root $OUT/root/au   --install-location "/Library/Audio/Plug-Ins/Components" --identifier com.herigama.opt2a.au --version 1.1.0 $OUT/au.pkg
+          productbuild --package $OUT/vst3.pkg --package $OUT/au.pkg --package $OUT/aax.pkg "$OUT/OPT-2A-1.1.0-Mac.pkg"
+          (cd $OUT/root && zip -qry "../OPT-2A-1.1.0-Mac.zip" vst3 au aax)
 
       - uses: actions/upload-artifact@v4
         with:
           name: OPT-2A-Mac
           path: |
-            dist/OPT-2A-1.0.0-Mac.pkg
-            dist/OPT-2A-1.0.0-Mac.zip
+            dist/OPT-2A-1.1.0-Mac.pkg
+            dist/OPT-2A-1.1.0-Mac.zip
 
       - name: Publish release (download link)
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/opt-2a'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="opt2a-v1.0.0-build${{ github.run_number }}"
-          gh release create "$TAG" dist/OPT-2A-1.0.0-Mac.pkg dist/OPT-2A-1.0.0-Mac.zip \
-            --title "OPT-2A 1.0.0 (build ${{ github.run_number }})" \
-            --notes "Mac installer: AU + VST3, universal (Apple Silicon + Intel). Ad-hoc signed — on first launch, if macOS blocks the installer, right-click it → Open." \
+          TAG="opt2a-v1.1.0-build${{ github.run_number }}"
+          gh release create "$TAG" dist/OPT-2A-1.1.0-Mac.pkg dist/OPT-2A-1.1.0-Mac.zip \
+            --title "OPT-2A 1.1.0 (build ${{ github.run_number }})" \
+            --notes "Mac installer: AU + VST3 + AAX (Pro Tools), universal (Apple Silicon + Intel). The AAX is not PACE-signed yet, so it loads only in Pro Tools Developer until it is signed. Ad-hoc signed — on first launch, if macOS blocks the installer, right-click it → Open." \
             --latest=false

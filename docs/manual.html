@@ -31,7 +31,7 @@ ul{padding-left:20px} li{margin:3px 0}
 kbd{background:#eef0f3;border:1px solid #cfd3d8;border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:13px}
 footer{color:var(--soft);font-size:13px;margin-top:40px;border-top:1px solid var(--line);padding-top:12px}
 </style></head><body>
-<header><h1>OPT-<b>2A</b></h1><span class="sub">Optical tube leveling amplifier · Version 1.0 · AU / VST3</span></header>
+<header><h1>OPT-<b>2A</b></h1><span class="sub">Optical tube leveling amplifier · Version 1.1 · AU / VST3 / AAX</span></header>
 <div class="wrap">
 <nav>
 <div class="h">Contents</div>
@@ -137,7 +137,7 @@ footer{color:var(--soft);font-size:13px;margin-top:40px;border-top:1px solid var
 
 <h2 id="tech">Technical notes</h2>
 <ul>
-<li>Formats: AU and VST3, macOS 12+, universal (Apple Silicon and Intel).</li>
+<li>Formats: AU, VST3 and AAX (Pro Tools), macOS 12+, universal (Apple Silicon and Intel). The AAX version needs to be PACE-signed before regular Pro Tools will load it; until then it runs in Pro Tools Developer.</li>
 <li>Stereo-linked: both channels always get the same gain reduction, so the stereo image never shifts. Mono works too.</li>
 <li>Processing runs at 2× oversampling to keep the tube saturation clean. The small latency is reported to the host, which compensates automatically.</li>
 <li>All settings are saved with your project.</li>

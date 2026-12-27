@@ -5,7 +5,7 @@ if(APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
     set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "" FORCE)   # universal binary
 endif()
 
-project(OPT2A VERSION 1.0.0)
+project(OPT2A VERSION 1.1.0)
 
 # JUCE: -DJUCE_DIR=/path/to/JUCE, ./JUCE, or fetched automatically
 if(DEFINED JUCE_DIR)
@@ -18,9 +18,9 @@ else()
     FetchContent_MakeAvailable(JUCE)
 endif()
 
-set(OPT_FORMATS AU VST3 Standalone)
+set(OPT_FORMATS AU VST3 AAX Standalone)
 if(NOT APPLE)
-    list(REMOVE_ITEM OPT_FORMATS AU)
+    list(REMOVE_ITEM OPT_FORMATS AU AAX)
 endif()
 
 juce_add_plugin(OPT2A
@@ -37,6 +37,7 @@ juce_add_plugin(OPT2A
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     AU_MAIN_TYPE                kAudioUnitType_Effect
     VST3_CATEGORIES             Fx Dynamics
+    AAX_CATEGORY                AAX_ePlugInCategory_Dynamics
     COPY_PLUGIN_AFTER_BUILD     FALSE)
 
 juce_add_binary_data(OPT2AAssets SOURCES
